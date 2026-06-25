@@ -1,23 +1,16 @@
 ########################################################################
-####################### Makefile (GLFW + GLAD) ########################
+# GLFW + GLAD Cross-Platform Makefile
 ########################################################################
 
-# Compiler settings
 CC = g++
 CXXFLAGS = -std=c++11 -Wall -Iinclude
-LDFLAGS = -Llib -lglfw3dll -lopengl32 -lgdi32
 
-# App settings
 APPNAME = myapp
 SRCDIR = src
 OBJDIR = obj
 
 EXT_CPP = .cpp
 EXT_C = .c
-
-########################################################################
-# Sources
-########################################################################
 
 SRC_CPP = $(wildcard $(SRCDIR)/*$(EXT_CPP))
 SRC_C   = $(wildcard $(SRCDIR)/*$(EXT_C))
@@ -27,7 +20,21 @@ OBJ_C   = $(SRC_C:$(SRCDIR)/%$(EXT_C)=$(OBJDIR)/%.o)
 
 OBJ = $(OBJ_CPP) $(OBJ_C)
 
-DEP = $(OBJ:$(OBJDIR)/%.o=%.d)
+########################################################################
+# OS detection
+########################################################################
+
+ifeq ($(OS),Windows_NT)
+    MKDIR = if not exist $(OBJDIR) mkdir $(OBJDIR)
+    RM = del /Q
+    EXE = .exe
+    LDFLAGS = -Llib -lglfw3dll -lopengl32 -lgdi32
+else
+    MKDIR = mkdir -p $(OBJDIR)
+    RM = rm -f
+    EXE =
+    LDFLAGS = -lglfw -lGL -ldl -lpthread
+endif
 
 ########################################################################
 # Build
@@ -36,18 +43,14 @@ DEP = $(OBJ:$(OBJDIR)/%.o=%.d)
 all: $(APPNAME)
 
 $(APPNAME): $(OBJ)
-	$(CC) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
-
-########################################################################
-# Compile rules (Windows-safe)
-########################################################################
+	$(CC) $(CXXFLAGS) -o $@$(EXE) $^ $(LDFLAGS)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%$(EXT_CPP)
-	if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(MKDIR)
 	$(CC) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/%.o: $(SRCDIR)/%$(EXT_C)
-	if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(MKDIR)
 	$(CC) $(CXXFLAGS) -c $< -o $@
 
 ########################################################################
@@ -56,9 +59,4 @@ $(OBJDIR)/%.o: $(SRCDIR)/%$(EXT_C)
 
 .PHONY: clean
 clean:
-	del /Q $(OBJDIR)\*.o 2>nul
-	del /Q $(APPNAME).exe 2>nul
-
-.PHONY: cleandep
-cleandep:
-	del /Q $(DEP) 2>nul
+	$(RM) $(OBJDIR)/*.o $(APPNAME)$(EXE)
